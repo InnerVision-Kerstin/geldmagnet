@@ -130,6 +130,50 @@ ul.tun{margin:10px 0 0 20px}ul.tun li{margin-bottom:7px}
  padding:11px;cursor:pointer}
 .merkknopf:hover{background:#F3F6F2}
 @media print{.merkleiste,.merkknopf{display:none!important}}
+.angebot{margin-top:18px;border-top:1px solid var(--linie);padding-top:14px}
+.haken{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:7px}
+.hak{display:flex;gap:10px;align-items:flex-start;background:#FDFBF7;border:1px solid #E8DFD0;
+ border-radius:10px;padding:10px 12px;cursor:pointer;font-size:15px;line-height:1.38;
+ text-transform:none;letter-spacing:0;font-weight:400;color:var(--text);margin-bottom:0}
+.hak:hover{background:#F3F6F2;border-color:#CFDCCB}
+.hak input{width:17px;height:17px;flex:0 0 17px;margin-top:2px;accent-color:var(--salbei-d)}
+.hak b{font-weight:600;display:block}
+.hak small{color:var(--matt);font-size:12.5px;display:block;margin-top:2px;
+ text-transform:none;letter-spacing:0;font-weight:400;line-height:1.35}
+.hak.an{background:#EBF1E9;border-color:var(--salbei)}
+
+details.falte{background:var(--karte);border:1px solid var(--linie);border-radius:13px;
+ margin-bottom:11px;overflow:hidden}
+details.falte>summary{list-style:none;cursor:pointer;padding:15px 18px;font-weight:700;
+ font-size:18px;display:flex;align-items:center;gap:11px;
+ font-family:"Source Serif 4",Georgia,serif}
+details.falte>summary::-webkit-details-marker{display:none}
+details.falte>summary::before{content:"+";font-family:Karla,sans-serif;font-size:20px;
+ font-weight:700;color:var(--salbei-d);width:23px;height:23px;flex:0 0 23px;border-radius:50%;
+ background:#EBF1E9;display:grid;place-items:center;line-height:1}
+details.falte[open]>summary::before{content:"\2013"}
+details.falte>summary:hover{background:#FAF7F1}
+.falteinhalt{padding:0 18px 17px}
+.falteinhalt>*:first-child{margin-top:0}
+.zeile{border-top:1px solid var(--linie);padding:13px 0}
+.zeile:first-child{border-top:0;padding-top:4px}
+.zeile b{display:block;font-size:16px}
+.zeile span{display:block;color:var(--rinde);margin-top:3px}
+.zeile em{display:block;color:var(--matt);font-style:normal;font-size:14px;margin-top:5px}
+.stark{background:#FDF5E4;border-radius:9px;padding:12px 14px;margin:9px 0}
+.stark .schild{color:var(--gold-d)}
+
+.tagbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:9px}
+.tag{border-radius:11px;padding:12px 13px;border:1px solid var(--linie);background:#fff}
+.tag.verkaufen{background:#FDF5E4;border-color:#E8CF9B}
+.tag.posten{background:#EEF3F6;border-color:#C3D5E0}
+.tag.dasein{background:#F7F4EE;border-color:#E3DACA}
+.tag .wann{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--matt)}
+.tag .wann .jetzt{color:var(--salbei-d)}
+.tag .kopf2{font-weight:700;margin-top:5px;font-size:15.5px}
+.tag p{font-size:13.5px;color:var(--rinde);margin-top:5px;line-height:1.5}
+.tag .warum{font-size:12.5px;color:var(--matt);margin-top:7px}
+@media print{details.falte{border:1px solid #ccc}details.falte>summary::before{display:none}}
 .promptbox{background:#F7F4EE;border:1px solid var(--linie);border-radius:12px;padding:0;margin-top:12px;
  overflow:hidden}
 .promptbox pre{margin:0;padding:16px 18px;max-height:320px;overflow:auto;white-space:pre-wrap;
@@ -177,6 +221,10 @@ ul.tun{margin:10px 0 0 20px}ul.tun li{margin-bottom:7px}
       <input id="fOrt" type="text" placeholder="Wien" autocomplete="off"><div class="liste" id="ortliste"></div></div>
   </div>
   <p class="hinw">Punkte und Doppelpunkt setzen sich beim Tippen von selbst. Beim Ort tippst du die ersten Buchstaben und wählst aus der Liste.</p>
+  <div class="angebot">
+    <p class="merktitel">Was bietest du an <span>mehreres geht, daraus kommt deine Strategie</span></p>
+    <div class="haken" id="haken"></div>
+  </div>
   <button class="tu" id="knopf" type="button">Ausrechnen</button>
   <div class="fehler" id="fehler"></div>
   <div class="merkleiste" id="merkleiste" hidden>
@@ -1525,6 +1573,485 @@ root.IV_SPEICHER = {
 
 </script>
 <script>
+/* ==== iv-content.js ==== */
+/* InnerVision, Geldmagnet.
+   Die fertige Postingstrategie. Angebote zum Anklicken,
+   Formate, Rhythmus, Wochenplan und Verkaufsfolge aus dem Chart. */
+(function (root) {
+"use strict";
+
+function hat(c, tor){ return c.gates_all.indexOf(tor) >= 0; }
+function def(c, z){ return c.centers_defined.indexOf(z) >= 0; }
+function kanalDa(c, a, b){
+  for(var i=0;i<c.channels.length;i++){
+    var g = c.channels[i].gates;
+    if((g[0]===a && g[1]===b) || (g[0]===b && g[1]===a)) return true;
+  }
+  return false;
+}
+
+/* ---------- Was biete ich an ---------- */
+var ANGEBOTE = [
+ { id:"eins", titel:"Einzelbegleitung, eins zu eins",
+   was:"Sitzungen, Coaching, Beratung, Termine mit einzelnen Menschen",
+   knoten:"Sie müssen dir zutrauen, dass du siehst, was sie selbst nicht sehen. Nicht dass du viel weißt.",
+   erzaehlen:"Erzähl von einem Moment in einer Sitzung, in dem jemand etwas erkannt hat. Ohne Namen, ohne die Person bloßzustellen. Der Moment verkauft, nicht die Methode.",
+   posten:["Ein Satz, den eine Kundin zu dir gesagt hat, und was du daraus gehört hast.",
+           "Die Frage, die du am häufigsten stellst, und warum sie so viel aufmacht.",
+           "Was du in den ersten zehn Minuten siehst und die Person noch nicht."],
+   schluss:"Wenn du das auch einmal auseinandernehmen willst, schreib mir." },
+
+ { id:"energie", titel:"Arbeit am Energiefeld oder am Körper",
+   was:"Frequenzgerät, Energiearbeit, Kinesiologie, Behandlung, Scan",
+   knoten:"Das ist das Angebot mit der größten Hürde. Die Leute können es sich nicht vorstellen, also kaufen sie es nicht. Dein ganzer Content muss vorstellbar machen, was da passiert.",
+   erzaehlen:"Beschreib den Ablauf so nüchtern wie einen Friseurtermin. Was passiert zuerst, was dann, wie lange, wie fühlt es sich an, was merkt man danach. Das Geheimnisvolle verkauft nicht, das Greifbare verkauft.",
+   posten:["Der Ablauf Schritt für Schritt, ganz nüchtern. Wie bei einem Termin beim Arzt.",
+           "Was du selbst gemerkt hast, als du es das erste Mal an dir gemacht hast.",
+           "Ein Körperthema, das viele haben, und was dahinter stecken kann."],
+   schluss:"Neugierig, wie sich das bei dir anfühlt? Schreib mir." },
+
+ { id:"muster", titel:"Arbeit an Mustern und Gedanken",
+   was:"Mentaltraining, Glaubenssätze, Gesprächsarbeit, Klopfen",
+   knoten:"Sie müssen merken, dass ihr Problem ein Muster ist und kein Charakterfehler. Erst dann ist es lösbar und erst dann kaufen sie.",
+   erzaehlen:"Nimm einen Satz, den deine Leute zu sich selbst sagen, schreib ihn hin und zeig, woher er kommt. Der Aha Moment ist dein Produkt.",
+   posten:["Ein Satz, den du früher zu dir selbst gesagt hast, und was er angerichtet hat.",
+           "Drei Sätze, die harmlos klingen und es nicht sind.",
+           "Eine kleine Übung, die man sofort probieren kann, in zwei Minuten."],
+   schluss:"Speicher dir das, wenn dich der Satz erwischt hat." },
+
+ { id:"lesung", titel:"Chart lesen oder Analyse",
+   was:"Human Design Reading, Auswertung, Chartbesprechung",
+   knoten:"Sie müssen glauben, dass es bei ihnen persönlich etwas erklärt, was sie schon lange stört. Nicht dass das System interessant ist.",
+   erzaehlen:"Nimm ein Detail aus einem Chart und erklär, was es im Alltag heißt. Nicht das System erklären, sondern den Alltag.",
+   posten:["Ein Tor oder ein Zentrum und wie es sich an einem normalen Dienstag anfühlt.",
+           "Warum du bei bestimmten Sachen immer müde wirst und andere nicht.",
+           "Was dein Chart über dich sagt, was du lange für einen Fehler gehalten hast."],
+   schluss:"Wenn du wissen willst, was bei dir drinsteht, schreib mir dein Geburtsdatum." },
+
+ { id:"kinder", titel:"Für Kinder und Eltern",
+   was:"Kinderreading, Elternbegleitung, Material für Familien",
+   knoten:"Eltern kaufen nicht für sich, sie kaufen gegen ihr schlechtes Gewissen. Sie wollen hören, dass mit ihrem Kind alles in Ordnung ist.",
+   erzaehlen:"Beschreib eine Szene aus dem Familienalltag, die jede Mutter kennt, und erklär sie neu. Entlastung verkauft hier mehr als Wissen.",
+   posten:["Eine typische Szene am Morgen vor der Schule und was wirklich dahintersteckt.",
+           "Warum ein Kind bockt, das gar nicht bocken will.",
+           "Ein Satz, den Eltern oft sagen, und was beim Kind ankommt."],
+   schluss:"Vielleicht kennt das gerade jemand, an den du jetzt denkst." },
+
+ { id:"digital", titel:"Digitale Produkte zum Selbermachen",
+   was:"Rechner, Workbook, Kurs zum Mitnehmen, Buch, Vorlage",
+   knoten:"Sie müssen in einem Satz wissen, was sie danach haben. Digitale Produkte scheitern fast immer am unklaren Versprechen, nicht am Preis.",
+   erzaehlen:"Zeig das Ergebnis, nicht das Produkt. Also nicht den Rechner, sondern was dabei rauskommt und was man damit macht.",
+   posten:["Zeig dein eigenes Ergebnis aus dem Produkt und was du damit geändert hast.",
+           "Die eine Sache, die die Leute danach wissen und vorher nicht wussten.",
+           "Ein kurzer Blick hinein, ein Ausschnitt, eine Seite, ein Ergebnis."],
+   schluss:"Link ist in meiner Bio, probier es aus." },
+
+ { id:"audio", titel:"Audio oder Reading zum Anhören",
+   was:"Gesprochenes Reading, Sprachnachricht, Meditation, Podcast",
+   knoten:"Sie kaufen deine Stimme und deine Art zu schauen. Also muss deine Stimme vorher schon irgendwo zu hören gewesen sein.",
+   erzaehlen:"Stell einen kurzen Ausschnitt online, zwanzig bis dreißig Sekunden aus einem echten Audio. Ohne Erklärung davor.",
+   posten:["Ein Ausschnitt aus einem Reading, nur die Stimme, ein Satz der sitzt.",
+           "Wie so ein Audio abläuft und wie lange es dauert.",
+           "Warum du es sprichst und nicht schreibst."],
+   schluss:"Hör einmal rein, dann weißt du, ob das deins ist." },
+
+ { id:"gruppe", titel:"Gruppe, Kurs oder Workshop mit Terminen",
+   was:"Live Kurs, Workshop, Begleitung über Wochen, Gruppenprogramm",
+   knoten:"Sie müssen zwei Sachen glauben, dass es etwas bringt und dass sie nicht die Einzige sind, die das Problem hat. Das Zweite ist wichtiger.",
+   erzaehlen:"Zeig die anderen Teilnehmerinnen, nicht dich. Wer noch dabei ist, entscheidet, ob jemand mitgeht.",
+   posten:["Für wen es ist, in einem Satz, und für wen ausdrücklich nicht.",
+           "Was in der ersten Woche passiert, ganz konkret.",
+           "Eine Sache, die fast alle sagen, wenn sie zum ersten Mal dabei sind."],
+   schluss:"Die Plätze sind begrenzt, schreib mir, wenn du dabei sein willst." },
+
+ { id:"ware", titel:"Produkt zum Angreifen",
+   was:"Nahrungsergänzung, Gerät, Karten, Schmuck, Ware zum Verschicken",
+   knoten:"Bei Ware kauft man nicht das Produkt, man kauft, dass man dir glaubt. Sonst kaufen sie dasselbe billiger woanders.",
+   erzaehlen:"Nimm es selbst, zeig es im Alltag, sag ehrlich was es kann und was nicht. Wer nur die Vorteile aufzählt, klingt wie jede Werbung und verkauft nichts.",
+   posten:["Wie es bei dir im Alltag vorkommt, in echt, nicht gestellt.",
+           "Was es nicht kann. Genau das macht dich glaubwürdig.",
+           "Warum du genau dieses genommen hast und nicht ein anderes."],
+   schluss:"Wenn du es probieren willst, schreib mir, ich sag dir, wie du es bekommst." },
+
+ { id:"laufend", titel:"Laufende Begleitung oder Abo",
+   was:"Monatliche Begleitung, Mitgliedschaft, Jahresbegleitung, Betreuung",
+   knoten:"Sie müssen glauben, dass sie dranbleiben werden. Die Angst ist nicht das Geld, die Angst ist wieder abzubrechen.",
+   erzaehlen:"Zeig, wie leicht das Mitmachen ist und wie wenig es braucht. Jede Hürde, die du wegnimmst, ist ein Verkaufsargument.",
+   posten:["Wie eine ganz normale Woche in der Begleitung aussieht.",
+           "Was passiert, wenn jemand zwei Wochen ausfällt. Die Antwort nimmt Druck raus.",
+           "Ein Fortschritt über mehrere Monate, nicht über drei Tage."],
+   schluss:"Wenn du das Gefühl hast, du brauchst wen an der Seite, meld dich." }
+];
+
+/* ---------- Deine Formate ---------- */
+function formate(c){
+  var raus = [], kehle = def(c,"Kehle"), g = def(c,"G");
+
+  if(kehle){
+    raus.push({ art:"Sprechreel", wie:"Dein Hauptformat. Dein Halszentrum ist definiert, also trägt deine Stimme von selbst. Du brauchst kein Skript, sondern einen Satz als Anfang.",
+      stark:true });
+  } else {
+    raus.push({ art:"Geschriebener Post oder Karussell", wie:"Dein Hauptformat. Dein Halszentrum ist offen, also kommt dein Ausdruck nicht auf Zuruf. Geschrieben kannst du warten, bis es stimmt, und das merkt man.",
+      stark:true });
+    raus.push({ art:"Aufgenommene Stimme, nicht live", wie:"Sprechen geht bei dir gut, aber in Ruhe und aufgenommen. Live und spontan kostet dich unnötig Kraft." });
+  }
+
+  if(hat(c,20)) raus.push({ art:"Spontan, aus dem Moment", wie:"Tor 20, das Tor des Jetzt. Was du im Moment sagst, sitzt. Vorbereitete Texte werden bei dir blasser als das, was dir gerade einfällt. Handy raus, wenn es da ist." });
+  if(hat(c,12)) raus.push({ art:"In Wellen aufnehmen, nicht täglich", wie:"Tor 12, die Vorsicht beim Ausdrücken. Dein Ausdruck kommt in Schüben. An einem guten Tag nimmst du fünf Stück auf, an einem stillen Tag gar keines. Das ist kein Mangel an Disziplin." });
+  if(hat(c,16)) raus.push({ art:"Begeisterung zeigen", wie:"Tor 16, die Begeisterung. Sie überträgt sich schneller als jedes Argument. Zeig, wofür du brennst, bevor du erklärst, wie es funktioniert." });
+  if(hat(c,33)) raus.push({ art:"Rückblick erzählen", wie:"Tor 33, die Zurückgezogenheit. Du ziehst dich zurück und kommst mit einer Geschichte heraus. Mach daraus ein festes Format, was ich diese Woche gelernt habe." });
+  if(hat(c,13)) raus.push({ art:"Geschichten von anderen", wie:"Tor 13, das Tor des Zuhörers. Menschen erzählen dir Sachen, die sie sonst niemandem erzählen. Daraus machst du Content, ohne jemanden bloßzustellen." });
+  if(hat(c,35)) raus.push({ art:"Selbst ausprobieren und berichten", wie:"Tor 35, das Tor der Veränderung. Du brauchst Abwechslung und neue Erfahrungen. Mach Selbstversuche und nimm die Leute mit." });
+  if(hat(c,1))  raus.push({ art:"Eigenes Werk zeigen", wie:"Tor 1, der Selbstausdruck. Zeig, was du gemacht hast. Deine Sachen, deine Unterlagen, dein Design. Das zieht die Richtigen an." });
+  if(hat(c,8))  raus.push({ art:"Dich einbringen, nicht belehren", wie:"Tor 8, der Zusammenhalt. Du wirkst, wo Menschen zusammenkommen, und zwar mit deinem eigenen Beitrag. Zeig deinen Weg, nicht die Anleitung." });
+  if(hat(c,23)) raus.push({ art:"Erklären, wenn gefragt wird", wie:"Tor 23, das Tor des Ausdrucks. Du kannst Kompliziertes einfach sagen. Aber nur, wenn jemand gefragt hat. Ungefragt klingt es schräg." });
+  if(hat(c,31)) raus.push({ art:"Führen, wir Sprache", wie:"Tor 31, die Führung. Du darfst vorangehen und wir sagen. Die Leute wollen von dir geführt werden." });
+  if(hat(c,7))  raus.push({ art:"Richtung geben", wie:"Tor 7, die Richtung der Zukunft. Sag, wo es hingeht. Menschen folgen dir, weil du einen Weg siehst." });
+  if(hat(c,2))  raus.push({ art:"Einordnen und sortieren", wie:"Tor 2, die Orientierung. Du bringst Richtung in das, was andere durcheinander erleben. Übersichten und Einordnungen sind dein Format." });
+  if(hat(c,45)) raus.push({ art:"Sammeln und ansagen, was es kostet", wie:"Tor 45, die Sammlung. Du ziehst Menschen zusammen und darfst offen sagen, was es kostet. Bei dir wirkt das souverän und nicht plump." });
+  if(hat(c,10)) raus.push({ art:"Deine Haltung zeigen", wie:"Tor 10, die Authentizität. Wofür du stehst, ist dein stärkster Inhalt. Zeig deine Linie, auch wenn sie eckt." });
+
+  if(kanalDa(c,13,33)) raus.push({ art:"Das Zeugenformat", wie:"Kanal 13 und 33, der Kanal des Zeugen. Du erlebst, ziehst dich zurück und erzählst davon. Bau deine ganze Woche darum herum, das ist deine stärkste Verbindung.", stark:true });
+  if(kanalDa(c,20,57)) raus.push({ art:"Im Moment hören und aussprechen", wie:"Kanal 20 und 57, die Gehirnwelle. Du hörst sofort, was los ist, und sagst es im selben Moment. Nimm auf, bevor du darüber nachdenkst.", stark:true });
+  if(kanalDa(c,16,48)) raus.push({ art:"Erst können, dann zeigen", wie:"Kanal 16 und 48, der Kanal der Wellenlänge. Du brauchst Tiefe, bevor du damit rausgehst. Zeig nichts, was du nicht wirklich kannst, dann trägt es sofort.", stark:true });
+  if(kanalDa(c,20,34)) raus.push({ art:"Einfach machen und filmen", wie:"Kanal 20 und 34, der Kanal des Charismas. Du bist im Tun am stärksten. Film dich beim Arbeiten.", stark:true });
+  if(kanalDa(c,23,43)) raus.push({ art:"Der eigene Durchbruch", wie:"Kanal 23 und 43, der Kanal der Strukturierung, auch Geniestreich genannt. Du siehst Sachen anders als alle und kannst sie in Worte bringen. Sag sie, auch wenn sie im ersten Moment schräg klingen.", stark:true });
+
+  return raus;
+}
+
+/* ---------- Gehst du ins Bild ---------- */
+function imBild(c){
+  var kehle = def(c,"Kehle"), g = def(c,"G"), milz = def(c,"Milz"), em = def(c,"Emotional");
+  if(kehle && g) return {
+    antwort:"Ja, du gehörst ins Bild und deine Stimme dazu.",
+    warum:"Dein Halszentrum und dein G Zentrum sind beide definiert. Du hast eine eigene Ausstrahlung und eine tragende Stimme. Wenn du nur Bilder und Text postest, verschenkst du genau das, was bei dir wirkt.",
+    wie:["Sprechreels mit deinem Gesicht sind dein Hauptformat.",
+         "Du brauchst kein Skript. Ein Satz als Anfang reicht, den Rest redest du.",
+         "Nicht jeden Tag. Nimm mehrere auf, wenn die Stimmung da ist, und teil sie über die Woche auf.",
+         "Kein perfektes Licht und kein Studio. Deine Leute kaufen dich und nicht die Kulisse."]
+  };
+  if(kehle && !g) return {
+    antwort:"Deine Stimme ja, dein Gesicht nur, wenn du magst.",
+    warum:"Dein Halszentrum ist definiert, also trägt die Stimme. Dein G Zentrum ist offen, also wechselt dein Auftreten je nach Umgebung und Tag. Das ist kein Nachteil, aber es macht dich unruhig, wenn du dich ständig selbst anschaust.",
+    wie:["Sprich die Reels, aber leg Bilder, Text oder bewegte Aufnahmen darüber.",
+         "Ab und zu dein Gesicht, damit die Leute wissen, wer spricht. Nicht jedes Mal.",
+         "Achte darauf, wo du aufnimmst. Ein anderer Raum macht bei dir einen anderen Menschen."]
+  };
+  return {
+    antwort:"Lieber deine Stimme in Ruhe aufgenommen als live im Bild.",
+    warum:"Dein Halszentrum ist offen. Du kannst großartig sprechen, aber nicht auf Zuruf und nicht auf Druck. Live oder unter Zeitdruck kostet dich das viel mehr Kraft, als es einbringt.",
+    wie:["Nimm auf, wenn es dir von selbst rauskommt, und schneid den Rest weg.",
+         "Geschriebene Posts und Karussells sind bei dir oft stärker als Reels.",
+         "Wenn Video, dann mit Text auf dem Bild und deiner Stimme darüber.",
+         "Lass dich nicht zum täglichen Reden überreden. Das ist nicht dein Weg."]
+  };
+}
+
+/* ---------- Dein Rhythmus ---------- */
+function rhythmus(c){
+  var sak = def(c,"Sakral"), em = def(c,"Emotional"), wu = def(c,"Wurzel");
+  var r = [], typ = c.type || "";
+
+  if(!sak) r.push("Dein Sakralzentrum ist offen, du hast also keine gleichmäßige Arbeitsenergie. Produzier vor, wenn die Kraft da ist, und veröffentliche dann verteilt. Täglich neu erschaffen geht bei dir nicht lange gut.");
+  else r.push("Du hast Energie zum Dranbleiben, solange du auf etwas reagierst. Antworte auf Fragen, Kommentare und Nachrichten, daraus entsteht dein Content fast von selbst.");
+
+  if(!em) r.push("Dein Emotionalzentrum ist offen. Du nimmst die Stimmung von anderen auf und hältst sie für deine. Schreib nie im Gefühlssturm und poste nie sofort. Lies am nächsten Tag drüber.");
+  else r.push("Du hast eine emotionale Welle. Warte mit Angeboten und Preisen, bis die Welle ruhig ist. Im Hoch versprichst du zu viel, im Tief verkaufst du dich unter Wert.");
+
+  if(!wu) r.push("Deine Wurzel ist offen. Du machst Druck, wo keiner ist, und hetzt dich durch Listen. Setz dir weniger Posts vor, als du glaubst zu schaffen.");
+
+  if(/Reflektor/i.test(typ)) r.push("Als Reflektor geht dein Rhythmus über den Mondzyklus, also über rund 28 Tage, nicht über eine Woche. Plan in Monaten und entscheide größere Sachen erst nach einem vollen Zyklus.");
+  else if(/Projektor/i.test(typ)) r.push("Als Projektor wirkt nicht die Menge, sondern das Erkanntwerden. Halt dich an deine drei Beiträge und steck die Kraft lieber in einen guten als in fünf schnelle.");
+  else if(/Manifestierender Generator/i.test(typ)) r.push("Als manifestierender Generator bist du schnell und springst gern zum Nächsten. Mach Angefangenes fertig, sonst liegen halbe Serien herum und niemand weiß, wofür du stehst.");
+  else if(/Manifestor/i.test(typ)) r.push("Als Manifestor sagst du an, bevor du startest. Kündig an, was kommt, dann stößt du weniger an. Zwischen den Schüben darfst du still sein, das gehört dazu.");
+  else r.push("Als Generator darfst du am meisten von allen posten, solange es sich gut anfühlt. Sobald ein Format zäh wird, ist es das falsche Format und nicht deine Schuld.");
+
+  return r;
+}
+
+/* ---------- Dein Wochenplan ---------- */
+/* Die Anzahl und die Plätze kommen vom Energietyp, nicht vom Zufall.
+   Ein Generator hat Sakralenergie und darf viel. Eine Projektorin
+   wirkt über das Erkanntwerden und braucht wenig. Ein Manifestor
+   arbeitet in Schüben und sagt vorher an. Ein Reflektor geht
+   über den Mondzyklus und nicht über die Woche. */
+function typKlasse(c){
+  var typ = c.type || "";
+  if(/Reflektor/i.test(typ)) return "reflektor";
+  if(/Projektor/i.test(typ)) return "projektor";
+  if(/Manifestierender Generator/i.test(typ)) return "mg";
+  if(/Manifestor/i.test(typ)) return "manifestor";
+  return "generator";
+}
+
+var PLATZ = {
+  erzaehlen: function(kehle){ return { platz:"Erzählen",
+    format: kehle ? "Sprechreel" : "Geschriebener Post",
+    inhalt:"Etwas, das dir selbst passiert ist, und was du daraus erkannt hast. Kein Tipp, eine Geschichte.",
+    zweck:"Damit sie dich kennen. Ohne das kauft niemand." }; },
+  zeigen: function(haupt){ return { platz:"Zeigen", format:haupt,
+    inhalt:"Ein Problem deiner Leute beim Namen nennen und einen Teil davon lösen. Gratis und vollständig.",
+    zweck:"Damit sie dir zutrauen, dass du es kannst." }; },
+  anbieten: { platz:"Anbieten", format:"Story mit Hook, dazu ein Beitrag",
+    inhalt:"Dein Angebot. Für wen es ist, was sie danach haben, wie sie hinkommen.",
+    zweck:"Damit sie wissen, dass es dich zu kaufen gibt. Die meisten wissen es nämlich nicht." },
+  dasein: { platz:"Nur da sein", format:"Story, ein Satz",
+    inhalt:"Ein Bild aus deinem Tag. Kaffee, Spaziergang, Schreibtisch. Ohne Absicht, ohne Aufforderung.",
+    zweck:"Damit du ein Mensch bleibst und nicht nur eine Werbefläche." },
+  antworten: { platz:"Antworten", format:"Story oder kurzes Reel",
+    inhalt:"Beantworte eine Frage, die dir wirklich jemand gestellt hat. Zeig die Frage mit.",
+    zweck:"Darauf reagierst du, und genau darin bist du stark. Das ist dein Sakral." },
+  ansagen: { platz:"Ansagen", format:"Story oder kurzer Post",
+    inhalt:"Sag, was du gerade startest oder vorhast, bevor du es machst. Ein Satz reicht.",
+    zweck:"Du bist der Einzige, der von selbst anfangen darf. Wenn du vorher ansagst, stößt du weniger an." },
+  spiegeln: { platz:"Spiegeln", format:"Story oder geschriebener Post",
+    inhalt:"Sag, was dir an deinen Leuten gerade auffällt. Was du beobachtest, nicht was du rätst.",
+    zweck:"Du nimmst die Stimmung auf wie kein anderer Typ. Genau das ist dein Wert." },
+  tiefe: { platz:"In die Tiefe", format:"Karussell oder längerer Post",
+    inhalt:"Ein Thema wirklich auseinandernehmen, nicht anreißen. Das, was sonst keiner so genau erklärt.",
+    zweck:"Du wirst erkannt, weil du tiefer schaust. Ein solcher Beitrag wirkt länger als zehn schnelle." }
+};
+
+function wochenplan(c){
+  var kehle = def(c,"Kehle"), k = typKlasse(c);
+  var haupt = kehle ? "Sprechreel" : "Karussell oder geschriebener Post";
+  var P = PLATZ, plaetze, anzahl, satz;
+
+  if(k === "generator" || k === "mg"){
+    anzahl = "fünf";
+    plaetze = [P.erzaehlen(kehle), P.zeigen(haupt), P.antworten, P.anbieten, P.dasein];
+    satz = (k === "mg")
+      ? "Du bist manifestierender Generator, du hast Sakralenergie und kommst schnell ins Tun. Du darfst am meisten posten von allen Typen. Achte nur darauf, dass du Angefangenes auch fertig machst, sonst bleiben halbe Serien liegen."
+      : "Du bist Generator, du hast Sakralenergie. Du darfst am meisten posten von allen Typen, solange es sich gut anfühlt. Sobald ein Format zäh wird, ist es das falsche, nicht du.";
+  } else if(k === "manifestor"){
+    anzahl = "drei";
+    plaetze = [P.ansagen, P.erzaehlen(kehle), P.zeigen(haupt), P.anbieten];
+    satz = "Du bist Manifestor, du arbeitest in Schüben und nicht gleichmäßig. Drei kräftige Beiträge bringen dir mehr als täglich etwas Kleines. Wichtig ist, dass du vorher ansagst, was kommt, dann bekommst du weniger Widerstand.";
+  } else if(k === "reflektor"){
+    anzahl = "zwei";
+    plaetze = [P.spiegeln, P.erzaehlen(kehle), P.anbieten, P.dasein];
+    satz = "Du bist Reflektor, dein Rhythmus geht über den Mondzyklus, also über rund 28 Tage. Zwei Beiträge in der Woche reichen völlig. Dein Angebot machst du einmal im Zyklus, nicht jede Woche.";
+  } else {
+    anzahl = "drei";
+    plaetze = [P.erzaehlen(kehle), P.tiefe, P.anbieten, P.dasein];
+    satz = "Du bist Projektor, du hast kein Sakralzentrum. Bei dir wirkt nicht die Menge, sondern dass du erkannt wirst. Drei gute Beiträge bringen dir mehr als täglich etwas Halbes, und mehr hältst du auf Dauer auch nicht durch.";
+  }
+  return { anzahl:anzahl, satz:satz, plaetze:plaetze, typklasse:k };
+}
+
+/* ---------- Deine Verkaufsfolge ---------- */
+function verkaufsfolge(c, gewaehlt){
+  var typ = c.type || "", k = typKlasse(c);
+  /* Wie oft du in der Angebotswoche davon redest, passend zu deiner Anzahl im Wochenplan. */
+  var oft = (k === "generator" || k === "mg")
+      ? "Drei bis vier Mal in dieser Woche."
+      : (k === "projektor" ? "Zwei bis drei Mal in dieser Woche."
+      : (k === "manifestor" ? "Zwei Mal, dafür kräftig, und mit einer Ansage vorher."
+      : "Einmal in diesem Zyklus, dafür deutlich, und dann lässt du es stehen."));
+  var ruf;
+  if(/Reflektor/i.test(typ))
+    ruf = "Du spiegelst, was dir an deinen Leuten auffällt, und lädst dann ein. Lass dir mit der Entscheidung, was du anbietest, einen ganzen Mondzyklus Zeit.";
+  else if(/Projektor/i.test(typ))
+    ruf = "Statt direkt aufzufordern, lädst du ein. Wenn du das auch einmal anschauen willst, schreib mir.";
+  else if(/Manifestor/i.test(typ))
+    ruf = "Du sagst an. Ich mache das, es startet dann, wer mit will, meldet sich.";
+  else
+    ruf = "Du stellst eine Frage, auf die sie reagieren können. Kennst du das auch?";
+  return [
+    { wann:(k === "reflektor" ? "Zyklus, Woche 1" : "Woche 1"), was:"Nur das Problem", wie:"Rede die ganze Woche nur über das Problem, das dein Angebot löst. Kein Verkauf, kein Link. Du willst, dass sie sich wiedererkennen." },
+    { wann:(k === "reflektor" ? "Zyklus, Woche 2" : "Woche 2"), was:"Du als Mensch", wie:"Erzähl, wie du selbst da durch bist. Deine Umwege, dein Moment, an dem es gekippt ist. Das ist der Teil, den niemand kopieren kann." },
+    { wann:(k === "reflektor" ? "Zyklus, Woche 3" : "Woche 3"), was:"Die Lösung, gratis", wie:"Zeig, wie es geht. Ein Stück davon, ehrlich und vollständig. Wer es allein schafft, war sowieso nie Kundin." },
+    { wann:(k === "reflektor" ? "Zyklus, Woche 4" : "Woche 4"), was:"Das Angebot", wie:"Jetzt sagst du, dass es dich zu buchen gibt. " + oft + (k === "reflektor" ? " " : " Einmal allein hört keiner. ") + ruf }
+  ];
+}
+
+root.IV_CONTENT = {
+  ANGEBOTE: ANGEBOTE,
+  strategie: function(c, ids){
+    var gewaehlt = ANGEBOTE.filter(function(a){ return (ids || []).indexOf(a.id) >= 0; });
+    return { formate:formate(c), imBild:imBild(c), rhythmus:rhythmus(c),
+             woche:wochenplan(c), folge:verkaufsfolge(c, gewaehlt),
+             angebote:gewaehlt };
+  }
+};
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* ==== iv-transit.js ==== */
+/* InnerVision, Geldmagnet.
+   Die nächsten sieben Tage. Wann verkaufen, wann posten,
+   wann nur da sein. Rechnet den Tagestransit gegen das eigene Chart. */
+(function (root) {
+"use strict";
+
+var KANAELE = [[1,8],[2,14],[3,60],[4,63],[5,15],[6,59],[7,31],[9,52],[10,20],[10,34],[10,57],
+ [11,56],[12,22],[13,33],[16,48],[17,62],[18,58],[19,49],[20,34],[20,57],[21,45],[23,43],
+ [24,61],[25,51],[26,44],[27,50],[28,38],[29,46],[30,41],[32,54],[34,57],[35,36],[37,40],
+ [39,55],[42,53],[47,64]];
+var KANAL_NAME = {"1-8":"Kanal der Inspiration","2-14":"Kanal des Schlagrhythmus (Hüter der Schlüssel)",
+ "3-60":"Kanal der Mutation","4-63":"Kanal der Logik","5-15":"Kanal des Rhythmus",
+ "6-59":"Kanal der Intimität (Fortpflanzung)","7-31":"Kanal des Alpha (der Führung)",
+ "9-52":"Kanal der Konzentration","10-20":"Kanal des Erwachens","10-34":"Kanal der Erforschung",
+ "10-57":"Kanal der perfektionierten Form","11-56":"Kanal der Neugier (Ideen)",
+ "12-22":"Kanal der Offenheit","13-33":"Kanal des Zeugen","16-48":"Kanal der Wellenlänge (Talent)",
+ "17-62":"Kanal der Akzeptanz (Organisation)","18-58":"Kanal der Wertung",
+ "19-49":"Kanal der Synthese (Empfindsamkeit)","20-34":"Kanal des Charisma",
+ "20-57":"Kanal der Gehirnwelle (Wachsamkeit)","21-45":"Kanal des Geldes",
+ "23-43":"Kanal der Strukturierung (Geniestreich)","24-61":"Kanal des Bewusstseins (Denker)",
+ "25-51":"Kanal der Initiation","26-44":"Kanal des Unternehmers",
+ "27-50":"Kanal der Bewahrung (Fürsorge)","28-38":"Kanal des Kampfes",
+ "29-46":"Kanal der Entdeckung (Hingabe)","30-41":"Kanal der Anerkennung (Traum)",
+ "32-54":"Kanal der Transformation","34-57":"Kanal der Macht",
+ "35-36":"Kanal der Vergänglichkeit (Wandel)","37-40":"Kanal der Gemeinschaft",
+ "39-55":"Kanal der Stimmungen (Emotion)","42-53":"Kanal der Reife (Zyklen)",
+ "47-64":"Kanal der Abstraktion"};
+var ZENTREN = {Kopf:[64,61,63],Ajna:[47,24,4,17,43,11],Kehle:[62,23,56,35,12,45,33,8,31,20,16],
+ G:[1,13,25,46,2,15,10,7],Herz:[21,40,26,51],Milz:[48,57,44,50,32,28,18],
+ Sakral:[34,5,14,29,59,9,3,42,27],Emotional:[36,22,37,6,49,55,30],
+ Wurzel:[58,38,54,53,60,52,19,39,41]};
+var TOR_ZENTRUM = {}; Object.keys(ZENTREN).forEach(function(z){ ZENTREN[z].forEach(function(g){ TOR_ZENTRUM[g] = z; }); });
+
+var VERKAUF = [26,44,45,21,51,54,32,19,37,40,50,49];
+var SICHTBAR = [1,2,7,8,10,12,13,15,16,20,23,25,31,33,35,45,46,56,62];
+var SCHNELL = ["Sonne","Mond","Merkur","Venus","Mars"];
+var TAGE = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+
+function torName(tor){
+  var D = root.IV_DATEN;
+  if(D && D.TORE){
+    var t = D.TORE[tor] || D.TORE[String(tor)];
+    if(t && (t.name || t.titel)) return String(t.name || t.titel).split(",")[0].trim();
+  }
+  return "Tor " + tor;
+}
+function zwei(n){ return (n<10?"0":"")+n; }
+
+/* Eine Tagesbetrachtung */
+function tagLesen(meine, transit, mondTor){
+  var neueKanaele = [], trefferV = [], trefferS = [], gesehen = {};
+  KANAELE.forEach(function(k){
+    var a = k[0], b = k[1], s = a + "-" + b;
+    var neu = (meine.indexOf(a) >= 0 && transit.indexOf(b) >= 0 && meine.indexOf(b) < 0)
+           || (meine.indexOf(b) >= 0 && transit.indexOf(a) >= 0 && meine.indexOf(a) < 0);
+    if(!neu) return;
+    var fremd = meine.indexOf(a) >= 0 ? b : a;
+    neueKanaele.push({ schluessel:s, name:KANAL_NAME[s] || ("Kanal " + s),
+      meinTor: meine.indexOf(a) >= 0 ? a : b, fremdTor: fremd, mond: fremd === mondTor });
+  });
+  transit.forEach(function(g){
+    if(gesehen[g]) return; gesehen[g] = 1;
+    var m = (g === mondTor);
+    if(VERKAUF.indexOf(g) >= 0) trefferV.push({ tor:g, mond:m });
+    if(SICHTBAR.indexOf(g) >= 0) trefferS.push({ tor:g, mond:m });
+  });
+  return { kanaele:neueKanaele, verkauf:trefferV, sichtbar:trefferS };
+}
+
+/* Punkte. Der Mond zaehlt doppelt, weil er der einzige ist,
+   der sich von Tag zu Tag wirklich bewegt. */
+function punkten(l){
+  var pV = 0, pS = 0;
+  l.verkauf.forEach(function(x){ pV += x.mond ? 4 : 2; });
+  l.sichtbar.forEach(function(x){ pS += x.mond ? 4 : 2; });
+  l.kanaele.forEach(function(k){
+    var z = TOR_ZENTRUM[k.fremdTor], w = k.mond ? 2 : 1;
+    if(z === "Kehle" || z === "G") pS += 5 * w;
+    else if(z === "Herz" || z === "Emotional" || z === "Milz") pV += 5 * w;
+    else if(z === "Sakral" || z === "Wurzel") pV += 3 * w;
+    else pS += 3 * w;
+  });
+  return { pV:pV, pS:pS };
+}
+/* Die sieben Tage untereinander vergleichen, damit eine Woche
+   nicht aus sieben gleichen Tagen besteht. */
+function reihen(tage){
+  var nachV = tage.slice().sort(function(a,b){ return b.pV - a.pV || b.pS - a.pS; });
+  var verkaufstage = nachV.filter(function(t){ return t.pV > 0; }).slice(0,2);
+  verkaufstage.forEach(function(t){ t.art = "verkaufen"; });
+  var uebrig = tage.filter(function(t){ return !t.art; });
+  uebrig.sort(function(a,b){ return (b.pS + b.pV) - (a.pS + a.pV) || b.pS - a.pS; });
+  uebrig.filter(function(t){ return (t.pS + t.pV) > 0; }).slice(0,3)
+        .forEach(function(t){ t.art = "posten"; });
+  tage.forEach(function(t){ if(!t.art) t.art = "dasein"; });
+}
+
+var TEXTE = {
+  verkaufen: { titel:"Guter Tag zum Verkaufen",
+    satz:"Heute ist Energie da, die du sonst nicht hast. Sag dein Angebot an, schreib die Leute an, schick das Angebot raus, das seit Tagen fertig herumliegt." },
+  posten:   { titel:"Guter Tag zum Posten",
+    satz:"Heute wirst du gut gehört. Nimm auf, schreib, zeig dich. Was du heute sagst, kommt weiter als an anderen Tagen." },
+  dasein:   { titel:"Nur da sein",
+    satz:"Heute zieht nichts Besonderes an deinem Chart. Mach kein Angebot und streng dich nicht an. Eine Story, ein Bild aus deinem Tag, fertig. Diese Tage brauchst du, sonst sind die anderen nichts wert." }
+};
+
+/* Warum dieser Tag. Der Mond zuerst, weil er der Grund ist,
+   warum heute anders ist als gestern. */
+function grundSatz(d, meine){
+  var mk = null, k0 = null;
+  d.kanaele.forEach(function(k){ if(!mk && k.mond) mk = k; if(!k0) k0 = k; });
+  var m = d.mond;
+  if(mk) return "Der Mond in Tor " + mk.fremdTor + " macht bei dir den " + mk.name + " auf.";
+  if(m && meine.indexOf(m.tor) >= 0)
+    return "Der Mond steht in deinem Tor " + m.tor + ", " + m.name + ".";
+  if(m && k0)
+    return "Der Mond zieht durch Tor " + m.tor + ". Offen ist bei dir der " + k0.name + ".";
+  if(m) return "Der Mond zieht durch Tor " + m.tor + ", " + m.name + ".";
+  if(k0) return "Bei dir ist gerade der " + k0.name + " offen.";
+  return null;
+}
+
+root.IV_TRANSIT = {
+  /* tage: wie viele Tage ab heute. tz und ort kommen aus der Geburt. */
+  woche: function(c, tz, ort, tage){
+    if(!root.HumanDesign || !root.HumanDesign.compute) return null;
+    var meine = c.gates_all.slice();
+    var raus = [], heute = new Date();
+    tage = tage || 7;
+    for(var i=0;i<tage;i++){
+      var d = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() + i);
+      var datum = d.getFullYear()+"-"+zwei(d.getMonth()+1)+"-"+zwei(d.getDate());
+      var t;
+      try { t = root.HumanDesign.compute(datum, "12:00", tz, ort, ""); }
+      catch(e){ continue; }
+      var tTore = [];
+      (t.planets_personality || []).forEach(function(p){
+        if(SCHNELL.indexOf(p.body) >= 0 && tTore.indexOf(p.gate) < 0) tTore.push(p.gate);
+      });
+      var sonne = null;
+      (t.planets_personality || []).forEach(function(p){ if(p.body === "Sonne") sonne = p; });
+      var mondTor = null;
+      (t.planets_personality || []).forEach(function(p){ if(p.body === "Mond") mondTor = p.gate; });
+      var l = tagLesen(meine, tTore, mondTor), pk = punkten(l);
+      raus.push({
+        pV: pk.pV, pS: pk.pS, art: null,
+        datum: zwei(d.getDate())+"."+zwei(d.getMonth()+1)+".",
+        wochentag: TAGE[d.getDay()],
+        heute: i === 0,
+        sonne: sonne ? { tor:sonne.gate, linie:sonne.line, name:torName(sonne.gate) } : null,
+        mond: mondTor ? { tor:mondTor, name:torName(mondTor) } : null,
+        kanaele: l.kanaele.map(function(k){
+          return { name:k.name, schluessel:k.schluessel, meinTor:k.meinTor,
+                   fremdTor:k.fremdTor, fremdName:torName(k.fremdTor),
+                   zentrum:TOR_ZENTRUM[k.fremdTor] || "" }; }),
+        verkauf: l.verkauf.map(function(x){ return { tor:x.tor, name:torName(x.tor), mond:x.mond }; }),
+        sichtbar: l.sichtbar.map(function(x){ return { tor:x.tor, name:torName(x.tor), mond:x.mond }; })
+      });
+    }
+    reihen(raus);
+    raus.forEach(function(d){
+      d.titel = TEXTE[d.art].titel;
+      d.satz  = TEXTE[d.art].satz;
+      d.grund = grundSatz(d, meine);
+    });
+    return raus;
+  }
+};
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
 /* ==== iv-prompt.js ==== */
 /* InnerVision, Geldmagnet.
    Baut aus dem gerechneten Chart zwei fertige Prompts zum Kopieren,
@@ -1543,6 +2070,25 @@ function planetZeile(p){
   return "Tor " + p.tor + " Punkt " + p.linie + ", " + knapp(p.name);
 }
 
+var THEMEN = [
+"MEINE THEMEN",
+"Alles, was ich poste, zahlt auf Selbstliebe ein. Darunter verstehe ich",
+"sich selbst wieder kennenlernen, nach Jahren des Funktionierens",
+"das Bauchgefühl wieder hören und ihm auch folgen",
+"eigene Bedürfnisse überhaupt bemerken und dann aussprechen",
+"Nein sagen, ohne sich danach tagelang schlecht zu fühlen",
+"aufhören, es allen recht machen zu wollen",
+"das schlechte Gewissen, wenn man einmal an sich selbst denkt",
+"wie man mit sich selbst redet, und dass man es ändern darf",
+"Pausen machen, ohne sich dafür zu rechtfertigen",
+"merken, wo die eigene Grenze ist, bevor der Körper sie zieht",
+"sich selbst so wichtig nehmen wie die anderen",
+"",
+"Wenn ein Thema auf den ersten Blick nichts damit zu tun hat,",
+"dreh es so, dass es dorthin führt. Es gibt bei mir keinen Beitrag,",
+"der nur Wissen vermittelt."
+].join("\n");
+
 var STIL = [
 "SO SCHREIBST DU",
 "Du schreibst in meiner Ich Stimme, als hätte ich es selbst getippt.",
@@ -1550,7 +2096,8 @@ var STIL = [
 "Warm, ehrlich, roh, auf den Punkt, mit Humor, und ein Stück tiefer als andere.",
 "Du Form. Kurze Sätze. Keine Floskeln.",
 "Keine Gedankenstriche und keine Doppelpunkte.",
-"Diese Wörter kommen nie vor. Klarheit, Blabla, Bullshit, Drama, billig, Gelaber.",
+"Keine Modewörter aus der Coachingszene und keine derbe Umgangssprache.",
+"Nenn die Sache beim Namen, statt sie wichtig klingen zu lassen.",
 "Der Hook ist immer eine Ich Aussage über meine eigene Erfahrung,",
 "nie eine Behauptung über die Leserin.",
 "In der ersten Sekunde steht, für wen es ist.",
@@ -1565,8 +2112,13 @@ function postenPrompt(c, m){
 
   return [
 "Du bist meine Texterin für Instagram. Ich bin Kerstin, Mentaltrainerin und",
-"Human Design Mentorin. Meine Zielgruppe sind Frauen, die für alle da sind,",
-"nur nicht für sich.",
+"Human Design Mentorin. Mein Thema ist Selbstliebe. Selbstliebe wiederfinden",
+"und Selbstliebe lernen.",
+"Für mich heißt das, sich selbst besser kennen, auf das Bauchgefühl und die",
+"eigenen Bedürfnisse hören, und nicht mehr alles machen, was andere wollen.",
+"Ich schreibe für Frauen, die genau das verlernt haben.",
+"",
+THEMEN,
 "",
 "MEIN HUMAN DESIGN",
 "Energietyp " + b.typ + ". Strategie " + b.strategie + ". Autorität " + b.autoritaet + ". Profil " + b.profil + ".",
@@ -1586,9 +2138,9 @@ STIL,
 "und stelle am Ende eine Frage an die Leserin.",
 "",
 "DAS BRAUCHE ICH VON DIR",
-"1. Hook, eine Zeile, Ich Aussage.",
+"1. Hook, eine Zeile, Ich Aussage aus meiner eigenen Erfahrung.",
 "2. Text oder Einblendungen, kurze Sätze.",
-"3. Schluss, was sie davon hat, weiche Einladung.",
+"3. Schluss, was sie davon hat, und ein Schritt Richtung Selbstliebe. Weiche Einladung, keine Aufforderung.",
 "4. Caption in meiner Ich Stimme, ausführlich, erklärt alles was im Video keinen Platz hatte.",
 "5. Darunter 5 bis 6 Keywords in Großbuchstaben untereinander, ohne Hashtag.",
 "",
@@ -1596,7 +2148,10 @@ STIL,
 "Würde Kerstin das genau so sagen. Wenn nein, schreibst du ihn neu.",
 "",
 "MEIN THEMA HEUTE",
-"[hier schreibst du dein Thema rein]"
+"[hier schreibst du dein Thema rein, oder du nimmst eines aus meiner Liste oben]",
+"",
+"Wenn ich nichts hineinschreibe, such dir selbst eines aus meiner Themenliste aus",
+"und sag mir, warum du gerade dieses genommen hast."
 ].join("\n");
 }
 
@@ -1608,8 +2163,13 @@ function produktPrompt(c, m){
 
   return [
 "Du bist meine Produktentwicklerin. Ich bin Kerstin, Mentaltrainerin und",
-"Human Design Mentorin. Ich verkaufe digitale Produkte und Readings an Frauen,",
-"die für alle da sind, nur nicht für sich.",
+"Human Design Mentorin. Mein Thema ist Selbstliebe. Selbstliebe wiederfinden",
+"und Selbstliebe lernen.",
+"Für mich heißt das, sich selbst besser kennen, auf das Bauchgefühl und die",
+"eigenen Bedürfnisse hören, und nicht mehr alles machen, was andere wollen.",
+"Jedes Produkt von mir soll auf diesen Weg einzahlen.",
+"",
+THEMEN,
 "",
 "MEIN HUMAN DESIGN",
 "Energietyp " + b.typ + ". Strategie " + b.strategie + ". Autorität " + b.autoritaet + ". Profil " + b.profil + ".",
@@ -1626,11 +2186,14 @@ bremse.length ? ("Beim Preis bremsen mich " + liste(bremse, 4) + ".") : null,
 STIL,
 "",
 "DAS BRAUCHE ICH VON DIR",
-"Ich gebe dir eine Produktidee. Du prüfst sie gegen mein Design und sagst mir ehrlich,",
-"ob sie zu mir passt oder ob ich sie gerade aus einem offenen Zentrum heraus baue.",
-"Dann gibst du mir",
+"Ich gebe dir eine Produktidee. Du prüfst zuerst zwei Sachen.",
+"Erstens, auf welchen Schritt Richtung Selbstliebe zahlt sie ein. Wenn auf keinen,",
+"sag mir das sofort, dann ist es nicht mein Produkt.",
+"Zweitens, passt sie zu meinem Design oder baue ich sie gerade aus einem",
+"offenen Zentrum heraus. Sag es ehrlich, auch wenn die Idee von mir kommt.",
+"Danach gibst du mir",
 "1. Den Namen, so wie ich ihn sagen würde.",
-"2. Das Versprechen in einem Satz. Was hat sie danach, was sie vorher nicht hatte.",
+"2. Das Versprechen in einem Satz. Was kann sie danach bei sich selbst, was vorher nicht ging.",
 "3. Den Aufbau, maximal fünf Teile, jeder Teil mit einem Satz.",
 "4. Für wen es ist und für wen ausdrücklich nicht.",
 "5. Drei Sätze aus dem Verkaufstext, die aus meinen Verkaufstoren kommen.",
@@ -1640,7 +2203,10 @@ STIL,
 "Würde Kerstin das genau so sagen. Wenn nein, schreibst du ihn neu.",
 "",
 "MEINE PRODUKTIDEE",
-"[hier schreibst du deine Idee rein]"
+"[hier schreibst du deine Idee rein]",
+"",
+"Wenn ich keine Idee hineinschreibe, schlag mir drei vor, die zu einem",
+"Thema aus meiner Liste oben passen und zu meinem Design."
 ].filter(function(z){ return z !== null; }).join("\n");
 }
 
@@ -1724,6 +2290,25 @@ function ortWaehlen(el){
   $("fOrt").value = ortLabel; $("ortliste").classList.remove("da");
 }
 
+/* ---------- Was bietest du an ---------- */
+function hakenZeichnen(){
+  var C = window.IV_CONTENT, feld = $("haken");
+  if(!C || !feld) return;
+  feld.innerHTML = C.ANGEBOTE.map(function(a){
+    return '<label class="hak" data-id="'+H(a.id)+'">'
+      + '<input type="checkbox" value="'+H(a.id)+'">'
+      + '<span><b>'+H(a.titel)+'</b><small>'+H(a.was)+'</small></span></label>';
+  }).join("");
+  Array.prototype.forEach.call(feld.querySelectorAll(".hak"), function(l){
+    var box = l.querySelector("input");
+    box.addEventListener("change", function(){ l.classList.toggle("an", box.checked); });
+  });
+}
+function gewaehlteAngebote(){
+  return Array.prototype.map.call(
+    document.querySelectorAll("#haken input:checked"), function(b){ return b.value; });
+}
+
 /* ---------- Gemerkte Geburtsdaten ---------- */
 function leuteZeichnen(){
   var S = window.IV_SPEICHER, kasten = $("merkleiste"), feld = $("leute");
@@ -1767,6 +2352,15 @@ function personNehmen(k){
 }
 
 /* ---------- Zeichnen ---------- */
+function falte(titel, inhalt, offen){
+  return '<details class="falte"'+(offen?' open':'')+'><summary>'+H(titel)+'</summary>'
+    + '<div class="falteinhalt">'+inhalt+'</div></details>';
+}
+function zeile(titel, text, klein){
+  return '<div class="zeile"><b>'+H(titel)+'</b>'
+    + (text ? '<span>'+H(text)+'</span>' : '')
+    + (klein ? '<em>'+H(klein)+'</em>' : '') + '</div>';
+}
 function karte(inhalt){ return '<div class="karte">'+inhalt+'</div>'; }
 function ab(titel, lead, inhalt){
   return '<section><h2 class="ab">'+H(titel)+'</h2>'
@@ -1811,6 +2405,78 @@ function zeichnen(c, m, ein){
       + '</ul>');
   }
   h += ab("Deine stärksten Hebel", "Wenn du nur drei Dinge änderst, dann diese. Gereiht nach dem, was in deinem Chart am deutlichsten steht.", i1);
+
+  /* 1b. Deine Strategie */
+  var st = (window.IV_CONTENT ? window.IV_CONTENT.strategie(c, ein.angebote || []) : null);
+  if(st){
+    var s = "";
+
+    /* Formate */
+    var starke = st.formate.filter(function(f){ return f.stark; });
+    var rest   = st.formate.filter(function(f){ return !f.stark; });
+    s += falte("Deine Formate",
+      (starke.length ? starke.map(function(f){
+        return '<div class="stark"><span class="schild">'+H(f.art)+'</span>'+H(f.wie)+'</div>'; }).join("") : "")
+      + rest.map(function(f){ return zeile(f.art, f.wie); }).join(""), true);
+
+    /* Im Bild */
+    var ib = st.imBild;
+    s += falte("Gehst du selbst ins Bild",
+      '<div class="merk"><span class="schild">Die kurze Antwort</span>'+H(ib.antwort)+'</div>'
+      + '<p>'+H(ib.warum)+'</p>'
+      + '<ul class="tun">' + ib.wie.map(function(x){ return '<li>'+H(x)+'</li>'; }).join("") + '</ul>');
+
+    /* Rhythmus */
+    s += falte("Dein Rhythmus",
+      '<p>Wie oft du postest und wann du besser nichts sagst. Kommt aus deinen Zentren und deinem Typ.</p>'
+      + '<ul class="tun">' + st.rhythmus.map(function(x){ return '<li>'+H(x)+'</li>'; }).join("") + '</ul>');
+
+    /* Wochenplan */
+    s += falte("Dein Wochenplan",
+      '<div class="merk"><span class="schild">Deine Anzahl</span>'
+      + H("Du brauchst " + st.woche.anzahl + " Beiträge in der Woche. Jeder Platz hat eine eigene Aufgabe.") + '</div>'
+      + '<p>'+H(st.woche.satz)+'</p>'
+      + st.woche.plaetze.map(function(pl){
+          return '<div class="zeile"><b>'+H(pl.platz)+' &middot; '+H(pl.format)+'</b>'
+               + '<span>'+H(pl.inhalt)+'</span><em>'+H(pl.zweck)+'</em></div>'; }).join(""));
+
+    /* Verkaufsfolge */
+    s += falte("Deine Verkaufsfolge über vier Wochen",
+      '<p>So baust du einen Verkauf auf, ohne dass es wie Werbung wirkt. Danach fängst du wieder bei Woche 1 an.</p>'
+      + st.folge.map(function(f){
+          return '<div class="zeile"><b>'+H(f.wann)+' &middot; '+H(f.was)+'</b><span>'+H(f.wie)+'</span></div>'; }).join(""));
+
+    /* Pro Angebot */
+    if(st.angebote.length){
+      st.angebote.forEach(function(a){
+        s += falte("So verkaufst du " + a.titel,
+          '<div class="warn"><span class="schild">Der Knoten</span>'+H(a.knoten)+'</div>'
+          + '<div class="merk"><span class="schild">So erzählst du davon</span>'+H(a.erzaehlen)+'</div>'
+          + '<p><b>Drei Beiträge, die du sofort machen kannst</b></p>'
+          + '<ul class="tun">' + a.posten.map(function(x){ return '<li>'+H(x)+'</li>'; }).join("") + '</ul>'
+          + '<div class="gold"><span class="schild">Dein Abschluss</span>'+H(a.schluss)+'</div>');
+      });
+    } else {
+      s += karte('<p><b>Kreuz oben an, was du anbietest.</b> Dann kommt hier zu jedem Angebot dazu, wie du darüber erzählst, welcher Knoten beim Käufer sitzt und drei Beiträge, die du sofort machen kannst.</p>');
+    }
+
+    /* Die nächsten Tage */
+    if(ein.transit && ein.transit.length){
+      s += falte("Deine nächsten sieben Tage",
+        '<p>Der Tagestransit gegen dein Chart, die sieben Tage untereinander verglichen. Golden sind deine zwei besten Tage zum Verkaufen, blau die zum Posten, still die zum einfach nur da sein. Nächste Woche sieht es wieder anders aus.</p>'
+        + '<div class="tagbox">' + ein.transit.map(function(d){
+            var grund = d.grund;
+            return '<div class="tag '+d.art+'">'
+              + '<p class="wann">'+(d.heute?'<span class="jetzt">Heute</span> &middot; ':'')
+              + H(d.wochentag)+' '+H(d.datum)+'</p>'
+              + '<p class="kopf2">'+H(d.titel)+'</p>'
+              + '<p>'+H(d.satz)+'</p>'
+              + (grund ? '<p class="warum">'+H(grund)+'</p>' : '')
+              + '</div>'; }).join("") + '</div>');
+    }
+
+    h += ab("Deine Postingstrategie", "Aufklappen, was du gerade brauchst. Alles gerechnet aus deinen Toren und aus dem, was du oben angekreuzt hast.", s);
+  }
 
   /* 2. Business */
   var b = m.business;
@@ -1937,7 +2603,13 @@ function zeichnen(c, m, ein){
       } catch(e){ b.textContent = "Geht hier nicht"; }
     });
   });
+  function alleAuf(){
+    Array.prototype.forEach.call(document.querySelectorAll("details.falte"),
+      function(d){ d.open = true; });
+  }
+  try { window.addEventListener("beforeprint", alleAuf); } catch(e){ }
   $("kopieren").addEventListener("click", function(){
+    alleAuf();
     var t = ($("deckname").textContent ? $("deckname").textContent + "\n" : "")
           + ($("deckdaten").textContent || "") + "\n\n" + $("raus").innerText;
     t = t.replace(/\n(Text kopieren|Drucken)\n?/g, "");
@@ -1949,6 +2621,7 @@ function zeichnen(c, m, ein){
     } catch(e){ k.textContent = "Geht hier nicht"; }
   });
   $("druck").addEventListener("click", function(){
+    alleAuf();
     try { window.print(); } catch(e){ }
     var k = this;
     setTimeout(function(){
@@ -1980,7 +2653,9 @@ function rechne(){
     c = HumanDesign.compute(datum, zeit, tz, label, $("fName").value.trim());
     m = IV_MAGNET.rechne(c);
   } catch(e){ return meldung("Beim Rechnen ist etwas schiefgegangen. " + (e && e.message ? e.message : "")); }
-  var ein = { name:$("fName").value.trim(), datum:zwei(d[2])+"."+zwei(d[1])+"."+d[0], zeit:zeit, ort:label };
+  var ein = { name:$("fName").value.trim(), datum:zwei(d[2])+"."+zwei(d[1])+"."+d[0], zeit:zeit, ort:label,
+              angebote: gewaehlteAngebote(), transit: null };
+  try { if(window.IV_TRANSIT) ein.transit = window.IV_TRANSIT.woche(c, tz, label, 7); } catch(e){ ein.transit = null; }
   $("deckname").textContent = ein.name || "";
   $("deckdaten").textContent = ein.datum+", "+ein.zeit+" Uhr, "+ein.ort;
   if(window.IV_SPEICHER){
@@ -1995,8 +2670,15 @@ function rechne(){
 function los(){
   $("fDatum").addEventListener("input", function(){ datumTippen(this); });
   $("fZeit").addEventListener("input", function(){ zeitTippen(this); });
-  $("knopf").addEventListener("click", rechne);
+  $("knopf").addEventListener("click", function(){
+    var k = $("knopf"), alt = k.textContent;
+    k.textContent = "Einen Moment, ich rechne"; k.disabled = true;
+    setTimeout(function(){
+      try { rechne(); } finally { k.textContent = alt; k.disabled = false; }
+    }, 30);
+  });
   leuteZeichnen();
+  hakenZeichnen();
   ["fName","fDatum","fZeit","fOrt"].forEach(function(id){
     $(id).addEventListener("keydown", function(e){
       if(e.key !== "Enter") return;

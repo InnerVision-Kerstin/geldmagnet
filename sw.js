@@ -1,5 +1,5 @@
 /* Dein Geldmagnet, offline. Einmal geladen, laeuft er ohne Internet. */
-var LAGER = "geldmagnet-1";
+var LAGER = "geldmagnet-2";
 var DABEI = ["./", "./index.html", "./manifest.webmanifest",
              "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
